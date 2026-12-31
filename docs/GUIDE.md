@@ -6,7 +6,7 @@ The full user guide and developer notes. For a short introduction and how to ins
 This tour takes about twenty minutes and touches everything you will use most. Each lesson is short and stands on its own, so you can skip around. Anywhere in the app, press **F1** (or the **?** button in the top bar) to open this guide as a searchable help book.
 
 ### 1. Make a campaign
-1. Start the app. On the first screen press **New project...** and type a name for your campaign.
+1. Start the app. On the first screen press **New project...** and type a name for your campaign. (New to all this? Press **Try a sample campaign** instead: it makes a small campaign with a whiteboard, characters, an encounter, a quest and a session to look at, change or delete.)
 2. You arrive in the **workspace**. The **project tree** is on the left (everything in your campaign lives here, in folders if you like) and your open items are **tabs** in the middle. A whiteboard called **Campaign Overview** is already there.
 3. The small icons above the tree each make a new kind of item (the icon shows the kind, with a green plus): whiteboard, session, quest, world map, battlemap, encounter, card, organisation, spell, magic item and folder. Hover one to see its name.
 4. Your work is saved automatically a moment after you stop changing things. You never need to press Save. See *Backing up and sharing a campaign* for safety copies.
@@ -42,8 +42,8 @@ This tour takes about twenty minutes and touches everything you will use most. E
 4. Link places to your notes: select a symbol and press **Ctrl+K**. Hide secrets from players and open a **Player view** from the **Players** dropdown.
 
 ### 7. Plan an encounter
-1. Press the **encounter** icon. Pick creatures from your cards (several at once) or from the common enemies list.
-2. Set your party's size and level. The summary shows the **difficulty** (Easy to Deadly), the XP, and what each character earns. It refreshes when a creature's card changes.
+1. Press the **encounter** icon. Choose **what to start from** (Ambush, Boss and minions, Pack of beasts, Guards at a gate, Undead horde... or a blank one) and **how hard** it should be: the app builds a balanced fight for your party straight away.
+2. Not quite right? Press **Easier** or **Harder**, **Reroll** for a different set, **Swap** a creature for a similar one, or tick **Keep** on the ones you like. The summary shows the **difficulty** (Easy to Deadly), the XP, and a hint such as "One fewer Ogre makes it Medium".
 3. Roll treasure for the fight, then load the encounter into a battle with **Load encounter...**.
 
 ### 8. Keep track of the story
@@ -61,6 +61,12 @@ A quick index of common tasks. Type any of these words into the help search to f
 
 | How do I... | Do this |
 |---|---|
+| Make an encounter without balancing it by hand | **+ Encounter**, pick a shape and a difficulty; then Easier / Harder / Reroll / Swap. See *Encounters*. |
+| Make a monster in a few seconds | **+ Card** > tick **Quick monster**, pick a challenge rating and a role. See *Making things faster*. |
+| Find anything, or do anything, without the mouse | **Ctrl+P** (the command palette). |
+| See fewer fields, or all of them | The **Show all fields** tick at the top of an editor; **Settings > General > Simple mode** for all at once. |
+| Run a session at the table | Open the session and choose the **Run at the table** tab: prep checklist, clocks, encounters, notes, dice and handouts. |
+| Learn the app with an example | **Try a sample campaign** on the project list. |
 | Move around the app | The **top bar**: house = project list, arrows = back / forward, then Generators, Reference and History dropdowns. Search the whole campaign with the box on the right (**Ctrl+F**). |
 | Link some text to a card, map or quest | Select the words, press **Ctrl+K**, pick the item. See *Links and notes in text*. |
 | Add a hover note | Select an object or words, use **Links and notes > Write a note** on the whiteboard toolbar. |
@@ -128,6 +134,7 @@ One rule: **Ctrl+letter acts on what you are editing, and a few Ctrl keys open t
 |---|---|
 | Alt+Left / Alt+Right | Back / forward through the items you opened |
 | Ctrl+W, Ctrl+F | Close the tab, search the campaign |
+| Ctrl+P | Command palette: find an item or do something by typing |
 | Ctrl+G, Ctrl+L, Ctrl+Shift+N, Ctrl+R | Name generator, loot generator, NPC generator, quick reference |
 | Ctrl+, | Settings |
 | F1 | Help: this guide as a searchable book |
@@ -263,8 +270,25 @@ Organisations are found by project search (name, type, base, goals, summary, not
 ## Quests
 Quests are their own item type (**+ Quest** in the project tree, saved as `quests/<id>.quest`) for plot threads you want to keep track of. A quest has a name, a status (open, active, on hold, done, failed), who gave it (type a name, or press **Choose...** to pick one of your characters: the name then shows as a link, **hover** it for the character card and **double-click** it to open the card; it follows the card if you rename it, and **Clear** goes back to typing), the reward, a summary, a checklist of **steps and clues** to tick off as the party does or finds them, the characters, maps, whiteboards and items it **involves** (add them, double-click to open), and your own notes. A summary beside the form updates live. Press **Quests...** in the top bar for the **quest board**: every quest in columns by status with its progress ("1 of 3 steps") and giver, a filter box, double-click to open and right-click to move a quest to another status. Quests can be linked and previewed on hover like any other item and are found by project search (name, summary, steps, giver, reward, notes).
 
+## Making things faster: Simple mode, quick monsters and the command palette
+**Simple and Advanced.** Cards, encounters, sessions and quests open showing only the essentials. Tick **Show all fields** at the top of the editor to see the rest (for a card: proficiencies, other actions, reactions and legendary actions; for an encounter: each creature's side and group, editing common enemies and treasure; for a session: the in-world date, campaign day and what came up; for a quest: the reward and what it involves). Nothing is removed: a field that already holds something always stays visible, and the tick is remembered for each kind of editor. **Settings > General > Simple mode** switches all of them at once.
+
+**Quick monster.** In the **New card** window, tick **Quick monster**, give the card a name, and choose a **challenge rating**, a **role** (Brute, Skirmisher, Artillery or Leader) and a creature type. The card comes with armor class, hit points, an attack and its damage for that rating (from the Dungeon Master's Guide table of what a creature of each rating typically has), checked against the card's own Suggested CR line. Change anything afterwards. The template list in the same window has a **search box**.
+
+**Quick NPC.** **Generators > Quick NPC** rolls a person and makes a card for them in an "NPCs" folder in one click (the full NPC generator is still there for choosing race, job and attitude).
+
+**Command palette (Ctrl+P).** Press **Ctrl+P** (or **History > Go to an item or do something...**), type a few letters and press Enter: it finds any item of your campaign by name, and also actions such as "new encounter", "quick npc", "settings" or "help". Use the arrow keys to choose; Esc closes it.
+
 ## Sessions and the timeline
 Each game session can have its own page (**+ Session** in the project tree, saved as `sessions/<id>.session`). A session has a title, a number, the real date you played, the date in the game world (as you write it, for example "14th of Mirtul, 1492") and an optional **campaign day** number so the app can show time passing, then a **recap for next time**, what happened, next steps, and the characters, quests and maps that came up. A new session starts with the next number, today's date and the previous session's campaign day. When you open a session, a box at the top shows **"Last time on..."**: the recap of the session before it, with how many days later this one is, a **Copy** button and a button to open that session. Press **Timeline...** in the top bar to see every session in order with its dates, the days that passed between them and its recap; click one to open it. Sessions can be linked and previewed on hover like any other item and are found by project search (title, recap, what happened, next steps).
+
+**Run at the table.** Every session has two tabs: **Write-up** (the page above) and **Run at the table**, one screen for playing:
+- **Prepare:** a checklist (press **Use the standard steps** for the usual ones: review the characters, a strong start, scenes, secrets and clues, places, people, fights, treasure, or add your own) with a count of what is done.
+- **Clocks:** progress clocks for a ritual, a siege or a patrol. Add one with a name and a number of segments, click a circle (or **+1**) to fill it; it turns red when it is full.
+- **Encounters:** the fights you plan to use, each with its difficulty for your party and an **Open** button (add them with **+ Add an encounter...**; to run one open a battlemap, press **Battle** and **Load encounter...**). Other things that came up (characters, maps, quests, boards) are listed under it.
+- **Notes at the table:** jot things down as they happen; **Add these to "What happened"** moves them to the end of the write-up.
+- **Quick tools:** Names, Quick NPC, Loot and the Rules reference, and a row of **dice** at the top (d4 to d100, or type a formula such as 2d6+3 and press Enter).
+- **Handouts for the players:** **Show a picture...** (a map, a letter, a portrait) or **Show some text...** opens a window with it. Drag it to the players' screen and press F11 for full screen; Esc closes it.
 
 ## Links and notes in text
 On a whiteboard, links and notes work on **selected words**, not just whole text blocks:
@@ -289,7 +313,10 @@ Cards are their own item type (`+ Card` in the project tree, saved as `cards/<id
 ## Encounters
 An encounter is a saved fight, its own item type next to whiteboards, battlemaps and cards (`encounters/<id>.encounter` in your project folder).
 
-- **Create one:** **+ Encounter** in the project tree (or right-click > New encounter). Duplicate it from the right-click menu to make variants.
+- **Create one:** **+ Encounter** in the project tree (or right-click > New encounter). The window asks what to **start from** (a blank encounter, or a shape such as Ambush, Boss and minions, Pack of beasts, Guards at a gate, Undead horde, Single monster or Mixed group) and **how hard** it should be for your party; the app picks creatures from your cards and the common enemies so the fight lands on that difficulty. Duplicate it from the right-click menu to make variants.
+- **Build for me...:** the button next to the dropdowns builds the creature list again: choose the difficulty, a **theme** (a kind of creature such as undead or beast, or part of a name such as goblin), a **shape** (a mix, a leader and minions, a pack of the same, or one big creature) and whether to use your cards, the common enemies or both. Creatures you ticked **Keep** are never changed. **Reroll** (beside Easier and Harder on the right) builds the same kind of fight with different creatures.
+- **Easier, Harder and Make it...:** under the difficulty on the right, **Easier** and **Harder** add or take away as few creatures as possible to move the fight one step, and **Make it...** goes straight to a difficulty. A line of text says what one creature changes ("One fewer Ogre makes it Medium. One more Goblin makes it Deadly."). The party is saved with the project and shown above the difficulty.
+- **Swap and Keep:** **Swap** on a creature offers similar ones (same sort of strength, the same kind of creature first) and keeps the number. **Keep** protects a creature from Build, Reroll, Easier, Harder and Make it. In Simple mode each row shows the creature, how many, Swap, Keep and the remove button; **Show all fields** adds the side (enemy, ally or player) and the Group tick.
 - **Build it:** pick a **common enemy** (goblin, orc, wolf...) from the dropdown, or use **+ From my cards...** for player characters, NPCs and your own custom cards. For each one set how many, which side (enemy / ally / player) and whether they act as a group.
 - **Common enemies:** a shelf of creatures shared by every project, so you do not need a card in the project to use a goblin. **Edit common enemies...** opens the library: change any creature's stats, remove ones you never use, add homebrew creatures (blank, duplicated, or copied from one of your project's cards), or restore the starter creatures. They are also listed in the battle's **+ Add creatures...** dialog. The first time one is used in a project a card for it is made in a "Common Enemies" folder, and it is refreshed from the library each time it is used (to change a creature for one project only, duplicate its card). The library is stored in `Common Enemies` next to your projects.
 - **Difficulty:** set your party (number of characters and their level; it is remembered with the project) and the encounter shows **Trivial / Easy / Medium / Hard / Deadly**, using the 5e Dungeon Master's Guide method (monster XP, times the multiplier for how many enemies there are, against the party's XP budget). Only enemies count. XP comes from each card's XP, or from its challenge rating if XP is blank.

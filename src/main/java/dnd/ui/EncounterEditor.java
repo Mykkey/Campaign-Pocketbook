@@ -137,8 +137,21 @@ public class EncounterEditor extends BorderPane implements ItemView {
         HBox lootBar = new HBox(8, lootKind, rollLoot, copyLoot, toSession);
         lootBar.setAlignment(Pos.CENTER_LEFT);
 
-        VBox left = new VBox(10, name, hint, sectionLabel("Creatures"), rows, addBar, sectionLabel("Notes"), notes,
-                sectionLabel("Treasure"), lootBar, lootText);
+        CheckBox allFields = Advanced.toggle("encounter", "each creature's side and group, editing common enemies and treasure");
+        Label treasureLabel = sectionLabel("Treasure");
+        Node[] treasure = {treasureLabel, lootBar, lootText};
+        Runnable fold = () -> {
+            boolean all = Advanced.property("encounter").get();
+            Advanced.show(manage, all);
+            for (Node n : treasure) Advanced.show(n, all || enc.loot != null);
+        };
+        fold.run();
+        Advanced.property("encounter").addListener((o, a, n) -> {
+            fold.run();
+            rebuild();
+        });
+        VBox left = new VBox(10, name, allFields, hint, sectionLabel("Creatures"), rows, addBar, sectionLabel("Notes"), notes,
+                treasureLabel, lootBar, lootText);
         left.setPadding(new Insets(14));
         ScrollPane leftScroll = new ScrollPane(left);
         leftScroll.setFitToWidth(true);
@@ -277,7 +290,10 @@ public class EncounterEditor extends BorderPane implements ItemView {
         swap.setTooltip(IconButtons.tip("Replace this creature with a similar one (same sort of strength), keeping the number"));
         swap.setDisable(card == null || en.side != Side.ENEMY);
         swap.setOnAction(e -> showSwapMenu(swap, en));
-        row.getChildren().addAll(who, count, side, swap, keep, group, open, remove);
+        boolean all = Advanced.property("encounter").get();
+        Advanced.show(side, all || en.side != Side.ENEMY); // allies and players always show their side
+        Advanced.show(group, all);
+        row.getChildren().addAll(who, count, swap, keep, side, group, open, remove);
         return row;
     }
 

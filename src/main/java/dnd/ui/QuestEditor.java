@@ -78,12 +78,22 @@ public class QuestEditor extends BorderPane implements ItemView {
         RelatedItemsList related = new RelatedItemsList(store, quest.related, picker, openItem, this::changed,
                 "Add a character, map, whiteboard or item this quest involves", 120);
 
+        javafx.scene.Node rewardBox = labelled("Reward", reward), involves = labelled("Involves", related);
+        javafx.scene.control.CheckBox allFields = Advanced.toggle("quest", "the reward and the cards, maps and boards it involves");
+        Runnable fold = () -> {
+            boolean all = Advanced.property("quest").get();
+            Advanced.show(rewardBox, all || !quest.reward.isBlank());
+            Advanced.show(involves, all || !quest.related.isEmpty());
+        };
+        fold.run();
+        Advanced.property("quest").addListener((o, a, n) -> fold.run());
         VBox form = new VBox(12,
+                allFields,
                 labelled("Name", name),
-                new HBox(12, labelled("Status", status), labelled("Given by", giver), labelled("Reward", reward)),
+                new HBox(12, labelled("Status", status), labelled("Given by", giver), rewardBox),
                 labelled("Summary", summary),
                 labelled("Steps and clues", new VBox(6, stepHint, stepRows, addStep)),
-                labelled("Involves", related),
+                involves,
                 labelled("Notes", notes));
         form.setPadding(new Insets(14));
         ScrollPane formScroll = new ScrollPane(form);

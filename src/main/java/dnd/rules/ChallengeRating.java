@@ -83,6 +83,18 @@ public final class ChallengeRating {
         return -1;
     }
 
+    /**
+     * What a creature of this rating typically has, from the DMG table: {proficiency bonus, armor class, lowest hit points,
+     * highest hit points, attack bonus, highest damage per round, save DC}; null if the rating is not one.
+     */
+    public static int[] typical(String cr) {
+        int i = indexOf(cr);
+        if (i < 0 || i >= TABLE.length) return null;
+        Row r = TABLE[i];
+        int low = i == 0 ? 1 : TABLE[i - 1].hpMax() + 1;
+        return new int[]{r.proficiency(), r.ac(), low, r.hpMax(), r.attackBonus(), r.damageMax(), r.saveDc()};
+    }
+
     /** The first rating whose highest hit points reach this many. */
     static int rowForHp(double hp) {
         for (int i = 0; i < TABLE.length; i++) if (hp <= TABLE[i].hpMax()) return i;

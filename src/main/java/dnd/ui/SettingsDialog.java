@@ -134,6 +134,14 @@ public final class SettingsDialog {
         return l;
     }
 
+    /** One switch for the Simple / Advanced choice of every editor. */
+    private static CheckBox simpleMode() {
+        CheckBox c = new CheckBox("Simple mode: show only the essential fields in editors");
+        c.setSelected(Advanced.allSimple());
+        c.setOnAction(e -> Advanced.setAll(!c.isSelected()));
+        return c;
+    }
+
     private static CheckBox check(String text, String key, boolean def) {
         CheckBox c = new CheckBox(text);
         c.setSelected(AppSettings.getBoolean(key, def));
@@ -281,6 +289,8 @@ public final class SettingsDialog {
             new Alert(Alert.AlertType.INFORMATION, "Panels will be back to their usual sizes the next time they open.").show();
         });
         VBox box = new VBox(10,
+                heading("Editors"), simpleMode(),
+                note("Simple mode shows only the essential fields in cards, encounters, sessions and quests. Each editor has a Show all fields tick box for the rest; nothing is ever removed."),
                 heading("Saving"), row("Save changes after", autosave),
                 row("Undo remembers up to", undo),
                 note("Your campaign is saved a moment after you stop making changes, and again when you close it."),

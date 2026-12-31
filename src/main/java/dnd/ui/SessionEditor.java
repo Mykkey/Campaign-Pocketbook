@@ -102,15 +102,25 @@ public class SessionEditor extends BorderPane implements ItemView {
         RelatedItemsList related = new RelatedItemsList(store, session.related, picker, openItem, this::changed,
                 "Add a character, map, quest or whiteboard that came up in this session", 110);
 
+        javafx.scene.Node worldBox = labelled("In the game world", world), dayBox = labelled("Campaign day", day), cameUp = labelled("Came up", related);
+        javafx.scene.control.CheckBox allFields = Advanced.toggle("session", "the in-world date, campaign day and what came up");
+        Runnable fold = () -> {
+            boolean all = Advanced.property("session").get();
+            Advanced.show(worldBox, all || !session.inWorldDate.isBlank());
+            Advanced.show(dayBox, all || session.campaignDay != 0);
+            Advanced.show(cameUp, all || !session.related.isEmpty());
+        };
+        fold.run();
+        Advanced.property("session").addListener((o, a, n) -> fold.run());
         VBox form = new VBox(12,
+                allFields,
                 lastTime,
                 labelled("Title", name),
-                new HBox(12, labelled("Session no.", number), labelled("Played on", played),
-                        labelled("In the game world", world), labelled("Campaign day", day)),
+                new HBox(12, labelled("Session no.", number), labelled("Played on", played), worldBox, dayBox),
                 labelled("Recap for next time (\"last time on...\")", recap),
                 labelled("What happened", summary),
                 labelled("Next steps", next),
-                labelled("Came up", related));
+                cameUp);
         form.setPadding(new Insets(14));
         ScrollPane formScroll = new ScrollPane(form);
         formScroll.setFitToWidth(true);

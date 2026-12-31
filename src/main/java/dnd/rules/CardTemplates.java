@@ -17,6 +17,12 @@ public final class CardTemplates {
 
     public static final String BLANK_PLAYER = "blank-player";
     public static final String BLANK_MONSTER = "blank-monster";
+    /** A made-up creature: "quick:" + challenge rating + "|" + role + "|" + type (see {@link MonsterBuilder}). */
+    public static final String QUICK_PREFIX = "quick:";
+
+    public static String quick(String cr, MonsterBuilder.Role role, String type) {
+        return QUICK_PREFIX + cr + "|" + role.name() + "|" + (type == null ? "" : type);
+    }
 
     public static final class Template {
         public final String id, name, summary;
@@ -57,7 +63,18 @@ public final class CardTemplates {
     /** A fresh card (new id) built from a template, using {@code name} if given. */
     public static Card create(String templateId, String name) {
         Card c;
-        if (BLANK_PLAYER.equals(templateId)) {
+        if (templateId != null && templateId.startsWith(QUICK_PREFIX)) {
+            String[] part = templateId.substring(QUICK_PREFIX.length()).split("\\|", -1);
+            MonsterBuilder.Role role = MonsterBuilder.Role.BRUTE;
+            if (part.length > 1) {
+                try {
+                    role = MonsterBuilder.Role.valueOf(part[1]);
+                } catch (IllegalArgumentException ignored) {
+                    // an unknown role: use the default
+                }
+            }
+            c = MonsterBuilder.create(name, part[0], role, part.length > 2 ? part[2] : "");
+        } else if (BLANK_PLAYER.equals(templateId)) {
             c = new Card();
             c.kind = Card.Kind.PLAYER;
             c.ac = 12;

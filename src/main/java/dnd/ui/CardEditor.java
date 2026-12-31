@@ -59,6 +59,11 @@ public class CardEditor extends BorderPane implements ItemView {
         statSections = List.of(defenseSection(), abilitySection(), detailsSection(), new FeatureList("Traits", card.traits), attackSection(),
                 new FeatureList("Other actions", card.actions), new FeatureList("Reactions", card.reactions),
                 new FeatureList("Legendary actions", card.legendary));
+        javafx.scene.control.CheckBox allFields = Advanced.toggle("card", "proficiencies, other actions, reactions and legendary actions");
+        advancedNodes = List.of(new AdvNode(statSections.get(2), this::hasProficiencies), new AdvNode(statSections.get(5), () -> !card.actions.isEmpty()),
+                new AdvNode(statSections.get(6), () -> !card.reactions.isEmpty()), new AdvNode(statSections.get(7), () -> !card.legendary.isEmpty()));
+        Advanced.property("card").addListener((o, a, n) -> applyKind());
+        form.getChildren().add(allFields);
         form.getChildren().add(identity);
         form.getChildren().add(divinity);
         form.getChildren().addAll(statSections);
@@ -83,6 +88,18 @@ public class CardEditor extends BorderPane implements ItemView {
 
     private Node divinity;
     private List<Node> statSections = List.of();
+    /** Sections that Simple mode hides unless they already hold something. */
+    private record AdvNode(Node node, java.util.function.BooleanSupplier hasContent) { }
+
+    private List<AdvNode> advancedNodes = List.of();
+
+    private boolean hasProficiencies() {
+        for (String v : new String[]{card.saves, card.skills, card.vulnerabilities, card.resistances, card.immunities, card.conditionImmunities,
+                card.senses, card.languages}) {
+            if (v != null && !v.isBlank()) return true;
+        }
+        return false;
+    }
     private Node creatureFields;
     private Node alignmentField;
     private Button portraitChoose;
@@ -98,6 +115,8 @@ public class CardEditor extends BorderPane implements ItemView {
             n.setVisible(!deity);
             n.setManaged(!deity);
         }
+        boolean all = Advanced.property("card").get();
+        for (AdvNode a : advancedNodes) Advanced.show(a.node(), !deity && (all || a.hasContent().getAsBoolean()));
         if (creatureFields != null) {
             creatureFields.setVisible(!deity);
             creatureFields.setManaged(!deity);

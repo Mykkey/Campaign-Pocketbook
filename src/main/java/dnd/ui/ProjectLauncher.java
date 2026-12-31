@@ -65,6 +65,9 @@ public class ProjectLauncher extends VBox {
         settings.setOnAction(e -> SettingsDialog.show(getScene() == null ? null : getScene().getWindow()));
         Button help = IconButtons.decorate(new Button(), "help", "Help: the guide as a searchable book, with tutorials (F1)");
         help.setOnAction(e -> HelpDialog.show(getScene() == null ? null : getScene().getWindow(), hostServices));
+        Button sample = new Button("Try a sample campaign");
+        sample.setTooltip(IconButtons.tip("Makes a small campaign with a whiteboard, characters, an encounter, a quest and a session to look at and change"));
+        sample.setOnAction(e -> createSample());
         HBox buttons = new HBox(8, open, create, delete, Theme.toggleButton(), help, settings);
         buttons.setAlignment(Pos.CENTER);
 
@@ -84,7 +87,9 @@ public class ProjectLauncher extends VBox {
         HBox backup = new HBox(8, export, importZip);
         backup.setAlignment(Pos.CENTER);
 
-        getChildren().addAll(title, sub, list, buttons, backup, where);
+        HBox starter = new HBox(8, sample);
+        starter.setAlignment(Pos.CENTER);
+        getChildren().addAll(title, sub, list, buttons, starter, backup, where);
         refresh();
     }
 
@@ -174,6 +179,23 @@ public class ProjectLauncher extends VBox {
     /** Opens the named project with the loading spinner showing. */
     public void openProject(String name) {
         launch("Opening " + name + "...", () -> ProjectStore.open(base, name), "Could not open project: ");
+    }
+
+    /** Makes a new project with a few things in it, named so that it does not clash with one that exists. */
+    private void createSample() {
+        String taken = String.join("|", ProjectStore.listProjects(base));
+        String projectName = "Sample Campaign";
+        for (int n = 2; ("|" + taken + "|").contains("|" + projectName + "|"); n++) projectName = "Sample Campaign " + n;
+        String chosen = projectName;
+        launch("Creating " + chosen + "...", () -> {
+            Files.createDirectories(base);
+            ProjectStore made = ProjectStore.create(base, chosen);
+            made.project.partySize = Math.max(1, Math.min(10, AppSettings.getInt("new.partySize", 4)));
+            made.project.partyLevel = Math.max(1, Math.min(20, AppSettings.getInt("new.partyLevel", 3)));
+            dnd.storage.SampleCampaign.fill(made);
+            made.markProjectDirty();
+            return made;
+        }, "Could not create the sample campaign: ");
     }
 
     private void createProject() {

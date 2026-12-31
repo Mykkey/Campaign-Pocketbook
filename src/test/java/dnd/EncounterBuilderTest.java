@@ -126,4 +126,16 @@ class EncounterBuilderTest {
         assertEquals(t[2], hard[0]);
         assertEquals(t[3], hard[1]);
     }
+
+    @Test
+    void everyTemplateBuildsSomethingForTheDefaultParty() {
+        for (dnd.rules.EncounterTemplates t : dnd.rules.EncounterTemplates.values()) {
+            if (t == dnd.rules.EncounterTemplates.BLANK) {
+                assertNull(t.style);
+                continue;
+            }
+            List<Line> lines = EncounterBuilder.build(POOL, 4, 3, t.difficulty, t.theme, t.style, List.of(), 1);
+            assertFalse(lines.isEmpty(), t.label);
+        }
+    }
 }

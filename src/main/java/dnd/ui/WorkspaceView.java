@@ -219,6 +219,7 @@ public class WorkspaceView extends BorderPane implements BoardView.Host {
         generators.getItems().addAll(
                 menuRow("names", "Character names", "global.names", names),
                 menuRow("person", "NPC generator", "global.npc", npc),
+                IconMenu.action("person", "Quick NPC: make a card right now", null, this::quickNpc),
                 menuRow("loot", "Treasure and loot", "global.loot", loot));
         MenuButton reference = IconMenu.create("book", "Reference: rules, library, relationships, quests and timeline");
         reference.getItems().addAll(
@@ -772,6 +773,17 @@ public class WorkspaceView extends BorderPane implements BoardView.Host {
         });
     }
 
+    /** Rolls a random person and makes a card for them straight away, no questions asked. */
+    private void quickNpc() {
+        dnd.npc.Npc npc = new dnd.npc.NpcGenerator().generate(dnd.npc.NpcGenerator.Spec.any());
+        TreeNode folder = null;
+        for (TreeNode ch : store.project.root.children) if (ch.folder && "NPCs".equals(ch.name)) folder = ch;
+        if (folder == null) folder = store.createFolder(store.project.root, "NPCs");
+        dnd.model.Card card = store.createCard(folder, dnd.npc.NpcCards.toCard(npc));
+        refreshTree();
+        openItem(card.id);
+    }
+
     private void openLootGenerator() {
         LootDialog.show(getScene().getWindow(), text -> {
             BoardView v = currentView();
@@ -1220,8 +1232,13 @@ public class WorkspaceView extends BorderPane implements BoardView.Host {
     }
 
     private void newEncounter(TreeNode parent) {
-        ask("New encounter", "Encounter name:", "New Encounter").ifPresent(name -> {
-            dnd.model.Encounter e = store.createEncounter(parent, name);
+        NewEncounterDialog.show(getScene().getWindow(), store.project.partySize, store.project.partyLevel).ifPresent(res -> {
+            dnd.model.Encounter e = store.createEncounter(parent, res.name());
+            if (res.template() != dnd.rules.EncounterTemplates.BLANK) {
+                var built = dnd.rules.EncounterBuilder.build(EncounterPool.pool(store, true, true), store.project.partySize, store.project.partyLevel,
+                        res.difficulty(), res.template().theme, res.template().style, java.util.List.of(), System.nanoTime());
+                EncounterPool.applyLines(store, e, built);
+            }
             refreshTree();
             openItem(e.id);
         });

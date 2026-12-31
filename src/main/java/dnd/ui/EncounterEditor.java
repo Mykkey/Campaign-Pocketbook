@@ -301,8 +301,7 @@ public class EncounterEditor extends BorderPane implements ItemView {
 
     /** The creature behind an entry: a project card, or a common enemy from the shared library. */
     private Card cardOf(Encounter.Entry en) {
-        if (en.libraryId != null) return CommonEnemies.shared().get(en.libraryId);
-        return en.cardId == null ? null : store.card(en.cardId);
+        return EncounterPool.cardOf(store, en);
     }
 
     private void addCommon(Card c) {
@@ -511,67 +510,19 @@ public class EncounterEditor extends BorderPane implements ItemView {
     private long buildSeed = System.nanoTime();
 
     private static String keyOf(Encounter.Entry en) {
-        return en.libraryId != null ? "lib:" + en.libraryId : "card:" + en.cardId;
+        return EncounterPool.keyOf(en);
     }
 
-    private static Creature creatureOf(String key, Card c) {
-        return new Creature(key, c.name, c.challenge, EncounterMath.xpOf(c.xp, c.challenge), c.creatureType);
-    }
-
-    /** Everything an encounter could be built from: this project's creature and NPC cards and the common enemies. */
     private List<Creature> pool(boolean mine, boolean common) {
-        List<Creature> out = new ArrayList<>();
-        if (mine) {
-            for (String id : store.allCardIds()) {
-                Card c = store.card(id);
-                if (c != null && c.kind != Card.Kind.PLAYER) out.add(creatureOf("card:" + id, c));
-            }
-        }
-        if (common) for (Card c : CommonEnemies.shared().list()) out.add(creatureOf("lib:" + c.id, c));
-        return out;
+        return EncounterPool.pool(store, mine, common);
     }
 
-    /** The enemies of this encounter as builder lines (allies, players and deleted creatures are not included). */
     private List<Line> enemyLines() {
-        List<Line> out = new ArrayList<>();
-        for (Encounter.Entry en : enc.entries) {
-            Card c = cardOf(en);
-            if (c == null || en.side != Side.ENEMY) continue;
-            out.add(new Line(creatureOf(keyOf(en), c), Math.max(0, en.count), en.locked));
-        }
-        return out;
+        return EncounterPool.enemyLines(store, enc);
     }
 
-    /** Makes the enemies of this encounter the given lines (keeping each creature's own settings such as Group). */
     private void applyLines(List<Line> lines) {
-        java.util.Map<String, Line> wanted = new java.util.LinkedHashMap<>();
-        for (Line l : lines) wanted.put(l.creature().key(), l);
-        List<Encounter.Entry> out = new ArrayList<>();
-        for (Encounter.Entry en : enc.entries) {
-            Card c = cardOf(en);
-            if (c == null || en.side != Side.ENEMY) {
-                out.add(en);
-                continue;
-            }
-            Line l = wanted.remove(keyOf(en));
-            if (l == null) continue;
-            en.count = l.count();
-            en.locked = l.locked();
-            out.add(en);
-        }
-        for (Line l : wanted.values()) {
-            String key = l.creature().key();
-            boolean lib = key.startsWith("lib:");
-            String id = key.substring(key.indexOf(':') + 1);
-            Card c = lib ? CommonEnemies.shared().get(id) : store.card(id);
-            boolean group = c == null || c.kind == Card.Kind.MONSTER;
-            Encounter.Entry en = lib ? Encounter.Entry.common(id, l.count(), Side.ENEMY, group) : new Encounter.Entry(id, l.count(), Side.ENEMY, group);
-            en.locked = l.locked();
-            out.add(en);
-        }
-        enc.entries.clear();
-        enc.entries.addAll(out);
-        store.markEncounterDirty(enc);
+        EncounterPool.applyLines(store, enc, lines);
         rebuild();
     }
 

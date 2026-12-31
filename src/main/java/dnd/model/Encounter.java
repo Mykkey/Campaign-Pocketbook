@@ -25,6 +25,8 @@ public class Encounter {
         public int count = 1;
         public Combatant.Side side = Combatant.Side.ENEMY;
         public boolean group;
+        /** Kept as it is when the encounter is built or its difficulty is changed for the DM. */
+        public boolean locked;
 
         public Entry() { }
 
@@ -45,6 +47,7 @@ public class Encounter {
         public Entry copy() {
             Entry e = new Entry(cardId, count, side, group);
             e.libraryId = libraryId;
+            e.locked = locked;
             return e;
         }
     }

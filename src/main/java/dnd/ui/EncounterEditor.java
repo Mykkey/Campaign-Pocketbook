@@ -4,6 +4,9 @@ import dnd.library.CommonEnemies;
 import dnd.model.Card;
 import dnd.model.Combatant.Side;
 import dnd.model.Encounter;
+import dnd.rules.EncounterBuilder;
+import dnd.rules.EncounterBuilder.Creature;
+import dnd.rules.EncounterBuilder.Line;
 import dnd.rules.EncounterMath;
 import dnd.rules.EncounterMath.Difficulty;
 import dnd.storage.ProjectStore;
@@ -11,6 +14,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.transformation.FilteredList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.text.Font;
@@ -80,7 +84,10 @@ public class EncounterEditor extends BorderPane implements ItemView {
         Button add = new Button("+ From my cards...");
         add.setTooltip(IconButtons.tip("Pick a card from this project (player characters, NPCs, custom monsters)"));
         add.setOnAction(e -> addCreature());
-        HBox addBar = new HBox(8, common, add, manage);
+        Button build = new Button("Build for me...");
+        build.setTooltip(IconButtons.tip("Pick a difficulty and a theme and get a balanced fight for your party to start from"));
+        build.setOnAction(e -> buildForMe());
+        HBox addBar = new HBox(8, build, common, add, manage);
         addBar.setAlignment(Pos.CENTER_LEFT);
 
         TextArea notes = new TextArea(enc.notes == null ? "" : enc.notes);
@@ -259,7 +266,18 @@ public class EncounterEditor extends BorderPane implements ItemView {
             store.markEncounterDirty(enc);
             rebuild();
         });
-        row.getChildren().addAll(who, count, side, group, open, remove);
+        CheckBox keep = new CheckBox("Keep");
+        keep.setSelected(en.locked);
+        keep.setTooltip(IconButtons.tip("Keep this creature as it is when you build again or make the fight easier or harder"));
+        keep.selectedProperty().addListener((o, a, n) -> {
+            en.locked = n;
+            store.markEncounterDirty(enc);
+        });
+        Button swap = new Button("Swap");
+        swap.setTooltip(IconButtons.tip("Replace this creature with a similar one (same sort of strength), keeping the number"));
+        swap.setDisable(card == null || en.side != Side.ENEMY);
+        swap.setOnAction(e -> showSwapMenu(swap, en));
+        row.getChildren().addAll(who, count, side, swap, keep, group, open, remove);
         return row;
     }
 
@@ -438,8 +456,198 @@ public class EncounterEditor extends BorderPane implements ItemView {
         note.setWrapText(true);
         note.setStyle("-fx-text-fill: -t-text3; -fx-font-size: 0.917em;");
 
-        summary.getChildren().addAll(partyTitle, party, sectionLabel("Difficulty"), verdict, forParty, bar, xp, share,
+        List<Line> lines = enemyLines();
+        Label hintLabel = new Label(EncounterBuilder.hint(lines, partySize, partyLevel));
+        hintLabel.setWrapText(true);
+        hintLabel.setStyle("-fx-text-fill: -t-text2;");
+        Button easier = new Button("Easier");
+        easier.setTooltip(IconButtons.tip("Take creatures away, as few as possible, until the fight is one step easier"));
+        easier.setOnAction(e -> applyLines(EncounterBuilder.easier(enemyLines(), store.project.partySize, store.project.partyLevel)));
+        Button harder = new Button("Harder");
+        harder.setTooltip(IconButtons.tip("Add creatures, as few as possible, until the fight is one step harder"));
+        harder.setOnAction(e -> applyLines(EncounterBuilder.harder(enemyLines(), store.project.partySize, store.project.partyLevel)));
+        ComboBox<Difficulty> makeIt = new ComboBox<>(FXCollections.observableArrayList(Difficulty.EASY, Difficulty.MEDIUM, Difficulty.HARD, Difficulty.DEADLY));
+        makeIt.setPromptText("Make it...");
+        makeIt.setTooltip(IconButtons.tip("Add or take away creatures until the fight is exactly this hard (creatures marked Keep are not touched)"));
+        makeIt.setOnAction(e -> {
+            Difficulty d = makeIt.getValue();
+            if (d != null) applyLines(EncounterBuilder.adjustTo(enemyLines(), store.project.partySize, store.project.partyLevel, d));
+        });
+        Button reroll = new Button("Reroll");
+        reroll.setTooltip(IconButtons.tip("Build the same kind of fight again with different creatures"));
+        reroll.setVisible(lastBuild != null);
+        reroll.setManaged(lastBuild != null);
+        reroll.setOnAction(e -> runBuild(lastBuild, true));
+        HBox tune = new HBox(8, easier, harder, makeIt, reroll);
+        tune.setAlignment(Pos.CENTER_LEFT);
+        easier.setDisable(monsters == 0);
+        harder.setDisable(monsters == 0);
+
+        summary.getChildren().addAll(partyTitle, party, sectionLabel("Difficulty"), verdict, forParty, bar, xp, share, tune, hintLabel,
                 sectionLabel("Your party's budget"), budget, note);
+    }
+
+    // ================================================================ building and adjusting
+
+    private record BuildParams(Difficulty difficulty, String theme, EncounterBuilder.Style style, boolean mine, boolean common) { }
+
+    private BuildParams lastBuild;
+    private long buildSeed = System.nanoTime();
+
+    private static String keyOf(Encounter.Entry en) {
+        return en.libraryId != null ? "lib:" + en.libraryId : "card:" + en.cardId;
+    }
+
+    private static Creature creatureOf(String key, Card c) {
+        return new Creature(key, c.name, c.challenge, EncounterMath.xpOf(c.xp, c.challenge), c.creatureType);
+    }
+
+    /** Everything an encounter could be built from: this project's creature and NPC cards and the common enemies. */
+    private List<Creature> pool(boolean mine, boolean common) {
+        List<Creature> out = new ArrayList<>();
+        if (mine) {
+            for (String id : store.allCardIds()) {
+                Card c = store.card(id);
+                if (c != null && c.kind != Card.Kind.PLAYER) out.add(creatureOf("card:" + id, c));
+            }
+        }
+        if (common) for (Card c : CommonEnemies.shared().list()) out.add(creatureOf("lib:" + c.id, c));
+        return out;
+    }
+
+    /** The enemies of this encounter as builder lines (allies, players and deleted creatures are not included). */
+    private List<Line> enemyLines() {
+        List<Line> out = new ArrayList<>();
+        for (Encounter.Entry en : enc.entries) {
+            Card c = cardOf(en);
+            if (c == null || en.side != Side.ENEMY) continue;
+            out.add(new Line(creatureOf(keyOf(en), c), Math.max(0, en.count), en.locked));
+        }
+        return out;
+    }
+
+    /** Makes the enemies of this encounter the given lines (keeping each creature's own settings such as Group). */
+    private void applyLines(List<Line> lines) {
+        java.util.Map<String, Line> wanted = new java.util.LinkedHashMap<>();
+        for (Line l : lines) wanted.put(l.creature().key(), l);
+        List<Encounter.Entry> out = new ArrayList<>();
+        for (Encounter.Entry en : enc.entries) {
+            Card c = cardOf(en);
+            if (c == null || en.side != Side.ENEMY) {
+                out.add(en);
+                continue;
+            }
+            Line l = wanted.remove(keyOf(en));
+            if (l == null) continue;
+            en.count = l.count();
+            en.locked = l.locked();
+            out.add(en);
+        }
+        for (Line l : wanted.values()) {
+            String key = l.creature().key();
+            boolean lib = key.startsWith("lib:");
+            String id = key.substring(key.indexOf(':') + 1);
+            Card c = lib ? CommonEnemies.shared().get(id) : store.card(id);
+            boolean group = c == null || c.kind == Card.Kind.MONSTER;
+            Encounter.Entry en = lib ? Encounter.Entry.common(id, l.count(), Side.ENEMY, group) : new Encounter.Entry(id, l.count(), Side.ENEMY, group);
+            en.locked = l.locked();
+            out.add(en);
+        }
+        enc.entries.clear();
+        enc.entries.addAll(out);
+        store.markEncounterDirty(enc);
+        rebuild();
+    }
+
+    /** The "Build for me" window. */
+    private void buildForMe() {
+        Dialog<BuildParams> d = new Dialog<>();
+        d.setTitle("Build an encounter");
+        d.setHeaderText("A balanced fight for " + store.project.partySize + " characters of level " + store.project.partyLevel
+                + " (change the party on the right). Creatures marked Keep stay.");
+        if (getScene() != null) d.initOwner(getScene().getWindow());
+        ComboBox<Difficulty> diff = new ComboBox<>(FXCollections.observableArrayList(Difficulty.EASY, Difficulty.MEDIUM, Difficulty.HARD, Difficulty.DEADLY));
+        diff.setValue(lastBuild == null ? Difficulty.MEDIUM : lastBuild.difficulty());
+        ComboBox<String> theme = new ComboBox<>(FXCollections.observableArrayList("Anything", "undead", "beast", "humanoid", "giant", "dragon",
+                "fiend", "monstrosity", "goblin", "orc", "wolf", "skeleton"));
+        theme.setEditable(true);
+        theme.setValue(lastBuild == null || lastBuild.theme().isBlank() ? "Anything" : lastBuild.theme());
+        theme.setTooltip(IconButtons.tip("A kind of creature (undead, beast...) or part of a name (goblin). Type your own."));
+        ComboBox<EncounterBuilder.Style> style = new ComboBox<>(FXCollections.observableArrayList(EncounterBuilder.Style.values()));
+        style.setValue(lastBuild == null ? EncounterBuilder.Style.MIXED : lastBuild.style());
+        style.setConverter(new javafx.util.StringConverter<>() {
+            @Override public String toString(EncounterBuilder.Style s) { return s == null ? "" : s.label; }
+
+            @Override public EncounterBuilder.Style fromString(String s) { return null; }
+        });
+        CheckBox mine = new CheckBox("My cards (monsters and NPCs in this project)");
+        mine.setSelected(lastBuild == null || lastBuild.mine());
+        CheckBox common = new CheckBox("Common enemies");
+        common.setSelected(lastBuild == null || lastBuild.common());
+        GridPane g = new GridPane();
+        g.setHgap(10);
+        g.setVgap(8);
+        g.setPadding(new Insets(10));
+        g.addRow(0, new Label("How hard"), diff);
+        g.addRow(1, new Label("Theme"), theme);
+        g.addRow(2, new Label("Shape"), style);
+        g.add(mine, 1, 3);
+        g.add(common, 1, 4);
+        d.getDialogPane().setContent(g);
+        d.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        ((Button) d.getDialogPane().lookupButton(ButtonType.OK)).setText("Build");
+        d.getDialogPane().lookupButton(ButtonType.OK).disableProperty().bind(mine.selectedProperty().not().and(common.selectedProperty().not()));
+        d.setResultConverter(b -> {
+            if (b != ButtonType.OK) return null;
+            String t = theme.getEditor().getText() == null ? "" : theme.getEditor().getText().trim();
+            if (t.equalsIgnoreCase("Anything")) t = "";
+            return new BuildParams(diff.getValue(), t, style.getValue(), mine.isSelected(), common.isSelected());
+        });
+        d.showAndWait().ifPresent(p -> runBuild(p, false));
+    }
+
+    private void runBuild(BuildParams p, boolean reroll) {
+        lastBuild = p;
+        if (reroll) buildSeed++; else buildSeed = System.nanoTime();
+        List<Line> locked = new ArrayList<>();
+        for (Line l : enemyLines()) if (l.locked()) locked.add(l);
+        List<Creature> pool = pool(p.mine(), p.common());
+        List<Line> built = EncounterBuilder.build(pool, store.project.partySize, store.project.partyLevel, p.difficulty(), p.theme(), p.style(), locked, buildSeed);
+        if (built.size() == locked.size()) {
+            new Alert(Alert.AlertType.INFORMATION, "No creatures fit that theme. Try 'Anything', a different word, or add the common enemies.").show();
+            return;
+        }
+        // keep the allies and players; the enemies are replaced by what was built
+        applyLines(built);
+    }
+
+    private void showSwapMenu(Node anchor, Encounter.Entry en) {
+        Card c = cardOf(en);
+        if (c == null) return;
+        List<Line> lines = enemyLines();
+        Line line = null;
+        for (Line l : lines) if (l.creature().key().equals(keyOf(en))) line = l;
+        if (line == null) return;
+        String theme = lastBuild == null ? "" : lastBuild.theme();
+        List<Creature> options = EncounterBuilder.swapCandidates(pool(true, true), lines, line, theme);
+        ContextMenu menu = new ContextMenu();
+        if (options.isEmpty()) {
+            MenuItem none = new MenuItem("Nothing similar to swap in");
+            none.setDisable(true);
+            menu.getItems().add(none);
+        }
+        for (int i = 0; i < Math.min(14, options.size()); i++) {
+            Creature o = options.get(i);
+            MenuItem item = new MenuItem(o.name() + "   (CR " + o.challenge() + ")");
+            final Line from = line;
+            item.setOnAction(e -> {
+                List<Line> now = new ArrayList<>();
+                for (Line l : enemyLines()) now.add(l.creature().key().equals(from.creature().key()) ? new Line(o, l.count(), l.locked()) : l);
+                applyLines(now);
+            });
+            menu.getItems().add(item);
+        }
+        menu.show(anchor, javafx.geometry.Side.BOTTOM, 0, 0);
     }
 
     private static String trim(double d) {

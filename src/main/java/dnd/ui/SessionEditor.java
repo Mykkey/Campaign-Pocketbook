@@ -30,6 +30,12 @@ public class SessionEditor extends BorderPane implements ItemView {
     private final SessionCardView preview;
     private final Label lastTimeTitle = new Label();
     private final Label lastTimeText = new Label();
+    private SessionRunView.Tools tools = new SessionRunView.Tools(() -> { }, () -> { }, () -> { }, () -> { });
+
+    /** Lets the "Run at the table" page open the generators and the rules (set by the main window). */
+    void setTools(SessionRunView.Tools t) {
+        this.tools = t;
+    }
 
     public SessionEditor(Session session, ProjectStore store, Consumer<String> onRename, Consumer<String> openItem,
                          Supplier<List<String>> picker) {
@@ -132,7 +138,17 @@ public class SessionEditor extends BorderPane implements ItemView {
 
         SplitPane split = new SplitPane(formScroll, previewScroll);
         Panels.remember(split, "editor.session", 0.64);
-        setCenter(split);
+        SessionRunView run = new SessionRunView(session, store, openItem, picker, () -> tools, () -> store.markSessionDirty(session), () -> {
+            String add = session.tableNotes == null ? "" : session.tableNotes.trim();
+            if (add.isEmpty()) return;
+            summary.setText(summary.getText().isBlank() ? add : summary.getText().stripTrailing() + "\n\n" + add);
+        });
+        Tab writeUp = new Tab("Write-up", split);
+        Tab atTable = new Tab("Run at the table", run);
+        writeUp.setClosable(false);
+        atTable.setClosable(false);
+        TabPane modes = new TabPane(writeUp, atTable);
+        setCenter(modes);
         preview.refresh(session);
     }
 

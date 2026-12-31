@@ -499,7 +499,10 @@ public class WorkspaceView extends BorderPane implements BoardView.Host {
                     couldNotOpen(id, "That session could not be found.");
                     return;
                 }
-                view = new SessionEditor(se, store, newName -> renameFromEditor(id, newName), this::openItem, () -> pickItems("Add to the session...", "Choose what came up in this session (Ctrl-click or Shift-click to pick several)", n -> !n.folder));
+                SessionEditor sessionEditor = new SessionEditor(se, store, newName -> renameFromEditor(id, newName), this::openItem, () -> pickItems("Add to the session...", "Choose what came up in this session (Ctrl-click or Shift-click to pick several)", n -> !n.folder));
+                sessionEditor.setTools(new SessionRunView.Tools(this::openNameGenerator, this::quickNpc, this::openLootGenerator,
+                        () -> RulesReferenceDialog.show(getScene().getWindow())));
+                view = sessionEditor;
             } else if (store.isWorldMap(id)) {
                 dnd.model.WorldMap wm = store.worldMap(id);
                 if (wm == null) {

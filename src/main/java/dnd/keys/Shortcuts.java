@@ -81,6 +81,7 @@ public final class Shortcuts {
         add("global.back", "Go back", g, Context.GLOBAL, true, false, "Alt+Left");
         add("global.forward", "Go forward", g, Context.GLOBAL, true, false, "Alt+Right");
         add("global.closeTab", "Close this tab", g, Context.GLOBAL, true, false, "Shortcut+W");
+        add("global.palette", "Go to an item or do something (command palette)", g, Context.GLOBAL, true, false, "Shortcut+P");
         add("global.search", "Search the campaign", g, Context.GLOBAL, true, false, "Shortcut+F");
         add("global.names", "Name generator", g, Context.GLOBAL, true, false, "Shortcut+G");
         add("global.loot", "Loot generator", g, Context.GLOBAL, true, false, "Shortcut+L");

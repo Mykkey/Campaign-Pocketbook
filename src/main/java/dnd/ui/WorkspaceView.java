@@ -231,7 +231,8 @@ public class WorkspaceView extends BorderPane implements BoardView.Host {
                 menuRow("sun", "Pantheon: your gods by alignment, domain and rank", null, pantheon),
                 menuRow("calendar", "Session timeline", null, timeline));
         MenuButton historyMenu = IconMenu.create("clock", "History: recent items and what links here");
-        historyMenu.getItems().addAll(recentMenu, backlinks);
+        historyMenu.getItems().addAll(IconMenu.action("search", "Go to an item or do something...", "global.palette", this::openPalette),
+                IconMenu.separator(), recentMenu, backlinks);
         // a submenu with no rows cannot be opened, so both are filled as soon as the History button opens
         historyMenu.setOnShowing(e -> {
             rebuildRecent();
@@ -319,6 +320,7 @@ public class WorkspaceView extends BorderPane implements BoardView.Host {
             case "global.forward" -> goForward();
             case "global.closeTab" -> closeCurrentTab();
             case "global.search" -> search.requestFocus();
+            case "global.palette" -> openPalette();
             case "global.names" -> openNameGenerator();
             case "global.loot" -> openLootGenerator();
             case "global.rules" -> RulesReferenceDialog.show(getScene().getWindow());
@@ -774,6 +776,64 @@ public class WorkspaceView extends BorderPane implements BoardView.Host {
             refreshTree();
             openItem(card.id);
         });
+    }
+
+    /** Ctrl+P: find any item by name, or run an action such as "new encounter", without hunting through menus. */
+    private void openPalette() {
+        List<dnd.search.CommandPalette.Entry> all = new ArrayList<>();
+        String[][] commands = {
+                {"new.card", "New card", "character creature monster npc stat block"}, {"new.encounter", "New encounter", "fight battle combat"},
+                {"new.board", "New whiteboard", "notes canvas"}, {"new.session", "New session", "recap game night"},
+                {"new.quest", "New quest", "plot thread hook"}, {"new.deity", "New deity", "god pantheon"},
+                {"new.organisation", "New organisation", "guild faction family party"}, {"new.spell", "New spell", "homebrew"},
+                {"new.battlemap", "New battlemap", "grid combat map"}, {"new.worldmap", "New world map", "region continent"},
+                {"new.folder", "New folder", "group"}, {"quick.npc", "Quick NPC", "random person generate card"},
+                {"gen.names", "Name generator", "names"}, {"gen.loot", "Loot generator", "treasure"}, {"gen.npc", "NPC generator", "person"},
+                {"rules", "Rules quick reference", "conditions cover grappling"}, {"settings", "Settings", "options preferences"},
+                {"help", "Help: the guide", "tutorial how do i"}};
+        for (String[] c : commands) all.add(new dnd.search.CommandPalette.Entry(c[0], c[1], c[2], true));
+        collectItems(store.project.root, "", all);
+        CommandPaletteDialog.show(getScene().getWindow(), all, e -> {
+            if (!e.command()) {
+                openItem(e.id().substring("item:".length()));
+                return;
+            }
+            TreeNode folder = selectedFolder();
+            switch (e.id()) {
+                case "new.card" -> newCard(folder);
+                case "new.encounter" -> newEncounter(folder);
+                case "new.board" -> newBoard(folder);
+                case "new.session" -> newSession(folder);
+                case "new.quest" -> newQuest(folder);
+                case "new.deity" -> newDeity(folder);
+                case "new.organisation" -> newOrganisation(folder);
+                case "new.spell" -> newSpell(folder);
+                case "new.battlemap" -> newBattleMap(folder);
+                case "new.worldmap" -> newWorldMap(folder);
+                case "new.folder" -> newFolder(folder);
+                case "quick.npc" -> quickNpc();
+                case "gen.names" -> openNameGenerator();
+                case "gen.loot" -> openLootGenerator();
+                case "gen.npc" -> openNpcGenerator();
+                case "rules" -> RulesReferenceDialog.show(getScene().getWindow());
+                case "settings" -> SettingsDialog.show(getScene().getWindow());
+                case "help" -> HelpDialog.show(getScene().getWindow(), hostServices);
+                default -> { }
+            }
+        });
+    }
+
+    private void collectItems(TreeNode node, String path, List<dnd.search.CommandPalette.Entry> out) {
+        for (TreeNode ch : node.children) {
+            if (ch.folder) {
+                collectItems(ch, path.isEmpty() ? ch.name : path + " / " + ch.name, out);
+            } else {
+                String kind = ch.isCard() ? "card" : ch.isEncounter() ? "encounter" : ch.isSpell() ? "spell" : ch.isMagicItem() ? "magic item"
+                        : ch.isQuest() ? "quest" : ch.isSession() ? "session" : ch.isWorldMap() ? "world map" : ch.isOrganisation() ? "organisation"
+                        : ch.isBattleMap() ? "battlemap" : "whiteboard";
+                out.add(new dnd.search.CommandPalette.Entry("item:" + ch.id, ch.name, kind + (path.isEmpty() ? "" : "  in " + path), false));
+            }
+        }
     }
 
     /** Rolls a random person and makes a card for them straight away, no questions asked. */
